@@ -1,98 +1,105 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { useState } from 'react';
+import * as Notifications from 'expo-notifications';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
+async function sendAlarmNotification(message: string) {
+  await Notifications.scheduleNotificationAsync({
+    content: {
+      title: 'IoT Alarm!',
+      body: message,
+      sound: 'default',
+    },
+    trigger: null,
+  });
 }
 
 export default function HomeScreen() {
+  const [status, setStatus] = useState('OFFLINE');
+  const [temperature, setTemperature] = useState('NOT CONNECTED');
+  const [humidity, setHumidity] = useState('NOT CONNECTED');
+  const [pressure, setPressure] = useState('NOT CONNECTED');
+
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+    <View style={styles.main}>
+      <View style={styles.container}>
+        <Text style={styles.htext}>DASHBOARD</Text>
+      </View>
+      <View style={styles.card}>
+        <Text style={styles.sensortext}>Temperature</Text>
+        <Text style={styles.valuetext}>{temperature} °C</Text>
+      </View>
+      <View style={styles.card}>
+        <Text style={styles.sensortext}>Humidity</Text>
+        <Text style={styles.valuetext}>{humidity}%</Text>
+      </View>
+      <View style={styles.card}>
+        <Text style={styles.sensortext}>Pressure</Text>
+        <Text style={styles.valuetext}>{pressure} hPa</Text>
+      </View>
+      <View style={styles.statuscard}>
+        <Text style={[
+          styles.statustext,
+        { color: status == 'ONLINE' ? 'green' : '#aaaaaa'}
+        ]}>
+          {status}
+        </Text>
+      </View>
+      <Pressable
+        onPress={() => sendAlarmNotification('Temperature exceeded 29 °C!')}
+      >
+        <Text>Test Alarm</Text>
+      </Pressable>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  main: {
+    flex: 1,
+    backgroundColor: '#f9f9f9'
+  },
   container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
+    padding: 40,
     alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+    backgroundColor: '#73877B',
   },
-  heroSection: {
-    alignItems: 'center',
+  card: {
+    padding: 16,
+    margin: 8,
+    minHeight: 150,
     justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+    alignItems: 'center',
+    backgroundColor: '#F5E4D7',
+    borderWidth: 1,
+    borderColor: '#E5D1D0',
+    borderRadius: 12,
   },
-  title: {
-    textAlign: 'center',
+  htext: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#BDBBB6'
   },
-  code: {
-    textTransform: 'uppercase',
+  sensortext: {
+    fontSize: 16,
+    color: '#404040',
   },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  valuetext: {
+    fontSize: 28,
+    fontWeight: '700',
+  },
+  statuscard: {
+    position: 'absolute',
+    bottom: 20,
+    right: 20,
+    padding: 16,
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e5e7eb'
+  },
+  statustext: {
+    color: '#15803d',
+    fontSize: 12,
+    fontWeight: '700',
   },
 });
