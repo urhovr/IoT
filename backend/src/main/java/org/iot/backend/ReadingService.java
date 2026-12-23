@@ -19,6 +19,7 @@ public class ReadingService {
 
     // topic format: devices/{deviceId}/telemetry
     public void save(String topic, String payload) {
+        log.info("MQTT message on {}:{}", topic, payload);
         try {
             json.readTree(payload);
         } catch (JacksonException e) {
