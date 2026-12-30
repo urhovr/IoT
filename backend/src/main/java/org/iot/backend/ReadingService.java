@@ -17,7 +17,7 @@ public class ReadingService {
         this.json = json;
     }
 
-    // topic format: devices/{deviceId}/telemetry
+    // topic format: devices/{deviceId}
     public void save(String topic, String payload) {
         log.info("MQTT message on {}:{}", topic, payload);
         try {
