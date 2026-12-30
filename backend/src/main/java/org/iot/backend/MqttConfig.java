@@ -31,7 +31,7 @@ public class MqttConfig {
 
     @Bean
     IntegrationFlow mqttInbound(Mqtt5ClientManager manager, ReadingService readings) {
-        var adapter = new Mqtt5MessageDrivenChannelAdapter(manager, "devices/+");
+        var adapter = new Mqtt5MessageDrivenChannelAdapter(manager, "sensors/+");
         adapter.setQos(MqttQos.AT_LEAST_ONCE);
         adapter.setPayloadType(String.class);
         return IntegrationFlow.from(adapter)
