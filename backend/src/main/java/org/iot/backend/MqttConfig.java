@@ -11,7 +11,14 @@ import org.springframework.integration.mqtt.client.core.Mqtt5ClientManager;
 import org.springframework.integration.mqtt.client.inbound.Mqtt5MessageDrivenChannelAdapter;
 import org.springframework.integration.mqtt.client.support.MqttHeaders;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+
 @Configuration
+@ConditionalOnProperty(
+    name = "mqtt.enabled",
+    havingValue = "true",
+    matchIfMissing = true
+)
 public class MqttConfig {
 
     @Bean

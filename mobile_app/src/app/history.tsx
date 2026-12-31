@@ -1,149 +1,173 @@
-import { View, Text, StyleSheet, Pressable } from 'react-native';
-import { useState } from 'react';
+import { View, Text, Dimensions, StyleSheet } from 'react-native';
 import { LineChart } from 'react-native-chart-kit';
-import { Dimensions } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { useState, useEffect } from 'react';
+import { SERVER_URL } from '../../config/server';
 
-export default function HistoryScreen() {
-  const [timeRange, setTimeRange] = useState('5 min');
-  const [temperatureData, setTemperatureData] = useState({
-  labels: ['1m', '2m', '3m', '4m', '5m'],
-  datasets: [
-    {
-      data: [22.5, 23.1, 22.8, 24.0, 23.5],
-    },
-  ],
-  });
-  return (
-    <View style={styles.main}>
-      <View style={styles.container}>
-        <Text style={styles.htext}>HISTORY</Text>
-      </View>
-      <View style={styles.buttons}>
-        <Pressable
-            style={[
-                styles.timeButton,
-                timeRange === '5 min' && styles.activeButton,
-            ]}
-            onPress={() => setTimeRange('5 min')}
-            >
-            <Text style={[
-                styles.buttonText,
-                timeRange === '5 min' && styles.activeButtonText,
-            ]}>
-                5 min
-            </Text>
-        </Pressable>
-        <Pressable
-            style={[
-                styles.timeButton,
-                timeRange === '1 hour' && styles.activeButton,
-            ]}
-            onPress={() => setTimeRange('1 hour')}
-            >
-            <Text style={[
-                styles.buttonText,
-                timeRange === '1 hour' && styles.activeButtonText,
-            ]}>
-                1 hour
-            </Text>
-        </Pressable>
-        <Pressable
-            style={[
-                styles.timeButton,
-                timeRange === '24 hours' && styles.activeButton,
-            ]}
-            onPress={() => setTimeRange('24 hours')}
-            >
-            <Text style={[
-                styles.buttonText,
-                timeRange === '24 hours' && styles.activeButtonText,
-            ]}>
-                24 hours
-            </Text>
-        </Pressable>
-      </View>
-      <Text style={styles.graphTitle}>Temperature</Text>
-      <LineChart
-        data={temperatureData}
-        width={Dimensions.get('window').width - 40}
-        height={220}
-        yAxisSuffix="°C"
-        chartConfig={{
-            backgroundColor: '#ffffff',
-            backgroundGradientFrom: '#ffffff',
-            backgroundGradientTo: '#ffffff',
-            decimalPlaces: 1,
-            color: (opacity = 1) => `rgba(115, 135, 123, ${opacity})`,
-            labelColor: (opacity = 1) => `rgba(0, 0, 0, ${opacity})`,
-            propsForDots: {
-            r: '5',
-            strokeWidth: '2',
-            stroke: '#73877B',
+export default function DeviceHistoryScreen() {
+    const { deviceId } = useLocalSearchParams<{ deviceId: string }>();
+    const [readings, setReadings] = useState<any[]>([]);
+    const testReadings = [
+        {
+            id: 1,
+            deviceId: 'test-device',
+            receivedAt: '2026-12-31T10:00:00Z',
+            data: { temperature: 21.5, humidity: 45 },
+        },
+        {
+            id: 2,
+            deviceId: 'test-device',
+            receivedAt: '2026-12-31T10:05:00Z',
+            data: { temperature: 22.1, humidity: 46 },
+        },
+        {
+            id: 3,
+            deviceId: 'test-device',
+            receivedAt: '2026-12-31T10:10:00Z',
+            data: { temperature: 23.4, humidity: 44 },
+        },
+        {
+            id: 4,
+            deviceId: 'test-device',
+            receivedAt: '2026-12-31T10:15:00Z',
+            data: { temperature: 22.8, humidity: 47 },
+        },
+        {
+            id: 5,
+            deviceId: 'test-device',
+            receivedAt: '2026-12-31T10:20:00Z',
+            data: { temperature: 24.2, humidity: 43 },
+        },
+    ];
+    const fetchReadings = async () => {
+        try {
+            const response = await fetch(
+            `${SERVER_URL}/api/devices/${deviceId}/readings`,
+            {
+                headers: {
+                Authorization: 'Basic ' + btoa('user:dev'),
+                },
+            }
+            );
+
+            const data = await response.json();
+            setReadings(data);
+        } catch (error) {
+            console.log('Fetch history error:', error);
+        }
+    };
+    useEffect(() => {
+        fetchReadings();
+    }, [deviceId]);
+
+    const screenWidth = Dimensions.get('window').width;
+
+    const temperatureData = {
+        labels: readings.map((reading) =>
+            new Date(reading.receivedAt).toLocaleTimeString([], {
+            hour: '2-digit',
+            minute: '2-digit',
+            })
+        ),
+        datasets: [
+            {
+            data: readings
+                .map((reading) => reading.data.temperature)
+                .filter((value) => typeof value === 'number')
             },
-        }}
-        bezier
-        style={{
-            marginVertical: 16,
-            borderRadius: 12,
-        }}
-        />
-    </View>
-  );
+        ],
+    };
+
+    const humidityData = {
+        labels: readings.map((reading) =>
+            new Date(reading.receivedAt).toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit',
+                })
+            ),
+        datasets: [
+            {
+            data: readings
+                .map((reading) => reading.data.humidity)
+                .filter((value) => typeof value === 'number')
+            },
+        ],
+    };
+
+    return (
+        <View>
+            <Text style={styles.deviceText}>Device: {deviceId}</Text>
+            {readings.length === 0 ? (
+                <Text>No historical readings available.</Text>
+            ) : (
+            <View>
+                <Text>Temperature History (°C)</Text>
+
+                <LineChart
+                data={temperatureData}
+                width={screenWidth}
+                height={220}
+                yAxisSuffix="°C"
+                chartConfig={{
+                    backgroundColor: '#F5E4D7',
+                    backgroundGradientFrom: '#F5E4D7',
+                    backgroundGradientTo: '#F5E4D7',
+                    decimalPlaces: 1,
+                    color: (opacity = 1) => `rgba(115, 135, 123, ${opacity})`,
+                    labelColor: (opacity = 1) => `rgba(64, 64, 64, ${opacity})`,
+                    propsForDots: {
+                    r: '4',
+                    strokeWidth: '2',
+                    stroke: '#73877B',
+                    },
+                }}
+                bezier
+                style={{
+                    marginVertical: 8,
+                    borderRadius: 12,
+                }}
+                />
+                <Text>Humidity History (%)</Text>
+
+                <LineChart
+                data={humidityData}
+                width={screenWidth}
+                height={220}
+                yAxisSuffix="%"
+                chartConfig={{
+                    backgroundColor: '#F5E4D7',
+                    backgroundGradientFrom: '#F5E4D7',
+                    backgroundGradientTo: '#F5E4D7',
+                    decimalPlaces: 1,
+                    color: (opacity = 1) => `rgba(115, 135, 123, ${opacity})`,
+                    labelColor: (opacity = 1) => `rgba(64, 64, 64, ${opacity})`,
+                    propsForDots: {
+                    r: '4',
+                    strokeWidth: '2',
+                    stroke: '#73877B',
+                    },
+                }}
+                bezier
+                style={{
+                    marginVertical: 8,
+                    borderRadius: 12,
+                }}
+                />
+            </View>
+            )}
+        </View>
+    );
 }
 
 const styles = StyleSheet.create({
-  main: {
-    flex: 1,
-    backgroundColor: '#f9f9f9'
-  },
-  container: {
-    padding: 40,
-    alignItems: 'center',
-    backgroundColor: '#73877B',
-  },
-  card: {
-    padding: 16,
-    margin: 8,
-    minHeight: 150,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-    borderRadius: 12,
-  },
-  htext: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#BDBBB6'
-  },
-  buttons: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 20,
-    justifyContent: 'center',
-  },
-  timeButton: {
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-    backgroundColor: '#e5e7eb',
-  },
-  activeButton: {
-    backgroundColor: '#73877B',
-  },
-  buttonText: {
-    color: '#333333',
+  deviceText: {
+    fontSize: 16,
     fontWeight: '600',
-  },
-    activeButtonText: {
-    color: '#ffffff',
-  },
-  graphTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    marginLeft: 20,
-    marginTop: 20,
-    color: '#333333',
+    color: '#73877B',
+    backgroundColor: '#F5E4D7',
+    padding: 12,
+    marginHorizontal: 16,
+    marginVertical: 10,
+    borderRadius: 8,
   },
 });
